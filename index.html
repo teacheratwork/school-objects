@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Inglese: oggetti della scuola</title>
+<link rel="icon" href="cards/schoolbag.svg">
+<style>
+  /* Codici BB1: nomi = cornice gialla, verbi = cornice verde,
+     pallino rosso = the/a, pallino blu = at (look at). */
+  :root {
+    --yellow: #ecf901; --green: #3a8e02; --red: #ff2a06; --blue: #06a2ff;
+    --bg: #fff8e7; --ink: #222; --card: min(22vw, 30vh);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Segoe UI", Roboto, system-ui, sans-serif; background: var(--bg); color: var(--ink);
+    user-select: none; -webkit-user-select: none; overflow: hidden; touch-action: manipulation;
+    display: flex; flex-direction: column; /* barra, striscia dei pallini, poi tutto lo spazio che resta */
+  }
+  button { font: inherit; cursor: pointer; border: none; }
+
+  /* ---------- barra in alto ---------- */
+  header {
+    height: 80px; flex: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: 0 14px;
+    background: #fff; box-shadow: 0 2px 6px #0001;
+  }
+  /* Istruzione del gioco, scritta in stampatello maiuscolo (la stessa che si sente). */
+  #instr {
+    flex: 1; min-width: 0; background: #fdf6e3; border-radius: 16px; padding: 8px 20px;
+    font-size: clamp(15px, 2.1vw, 22px); font-weight: 800; letter-spacing: .03em; line-height: 1.25;
+    text-transform: uppercase; color: #3a2a1a; min-height: 56px; display: flex; align-items: center;
+  }
+  #help-btn { background: #4a3426; color: #fff; }
+  .round-btn {
+    width: 52px; height: 52px; border-radius: 50%; font-size: 28px; background: #f1f1f1;
+    display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  }
+  .round-btn:active { transform: scale(.92); }
+  #home-btn.hidden { visibility: hidden; }
+  /* I pallini di avanzamento hanno un posto fisso, uguale in tutti i giochi: una striscia
+     sotto la barra, staccata sia dalla barra sia dall'esercizio. */
+  #progress { flex: 0 0 auto; height: 48px; padding-top: 16px; display: flex; gap: 8px; justify-content: center; align-items: center; }
+  #progress span { width: 16px; height: 16px; border-radius: 50%; background: #ddd; }
+  #progress span.done { background: #ffc107; }
+  #progress span.now { outline: 3px solid #ffc107; outline-offset: 2px; }
+  #stars { font-size: 26px; font-weight: 800; min-width: 130px; text-align: center; white-space: nowrap;
+            padding-right: 14px; }
+
+  main { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; align-items: center;
+         justify-content: safe center; gap: 3vh; padding: 2vh 2vw; }
+  /* "safe center": se il contenuto non ci sta, scorre verso il basso invece di finire sotto la barra. */
+  .screen { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center;
+            justify-content: safe center; gap: clamp(16px, 4vh, 40px); }
+  .screen.on { display: flex; }
+
+  /* ---------- menu ---------- */
+  #menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 3vmin;
+          width: min(1100px, 96vw); }
+  .tile {
+    background: #fff; border-radius: 24px; padding: 3vmin 2vmin; box-shadow: 0 4px 0 #0002;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5vmin;
+    font-size: 20px; font-weight: 700; text-align: center; min-height: 170px;
+  }
+  .tile:active { transform: translateY(3px); box-shadow: 0 1px 0 #0002; }
+  .tile .ico { font-size: 64px; line-height: 1; }
+  /* Titolo del menu: l'unica scritta in inglese dell'app. */
+  #progress:empty { height: 0; padding: 0; } /* menu e fine giro: niente striscia dei pallini */
+  .app-title { margin: 0 0 2vh; display: flex; align-items: center; gap: 2.5vmin;
+               font-size: clamp(34px, 6vw, 68px); font-weight: 800; color: #3a2a1a; letter-spacing: .01em; }
+  .app-title img { height: 1.7em; border-radius: 6px; box-shadow: 0 3px 8px #0002; }
+
+  /* ---------- carte ---------- */
+  .card {
+    width: var(--card); height: var(--card); border-radius: 6px; background: #fff center/contain no-repeat;
+    box-shadow: 0 3px 8px #0002; flex: 0 0 auto; position: relative;
+  }
+  .dot { border-radius: 50%; box-shadow: 0 3px 8px #0002; background: var(--c); }
+  .dot.small { width: calc(var(--card) * .55); height: calc(var(--card) * .55); align-self: center; }
+  .big { --card: min(40vw, 44vh); }
+
+  .pulse { animation: pulse .6s ease 2; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+  .shake { animation: shake .4s ease; }
+  @keyframes shake { 20%,60% { transform: translateX(-10px); } 40%,80% { transform: translateX(10px); } }
+
+  .controls { display: flex; gap: 3vmin; align-items: center; }
+  .ctl {
+    width: 92px; height: 92px; border-radius: 50%; font-size: 44px; background: #fff;
+    box-shadow: 0 4px 0 #0002; display: flex; align-items: center; justify-content: center;
+  }
+  .ctl:active { transform: translateY(3px); box-shadow: 0 1px 0 #0002; }
+  .ctl.next { background: #d8f5d0; }
+  /* la tartaruga ha il disegno spostato in basso nel suo riquadro: la alziamo un po' */
+  .ctl[id$="-slow"] { padding-bottom: .5em; }
+  .android .ctl[id$="-slow"] { padding-bottom: .25em; } /* emoji di Android: tartaruga già più centrata */
+  .ctl[hidden] { display: none; }
+  /* La stella di risposta giusta compare in un angolo fisso e non occupa spazio. */
+  .feedback { position: absolute; right: 4vw; bottom: 3vh; font-size: 64px; line-height: 1; pointer-events: none; }
+  .toprow { display: flex; gap: 4vmin; align-items: center; }
+
+  /* ---------- 1. parole ---------- */
+  .word-row { display: flex; align-items: center; gap: 3vmin; }
+  .arrow { width: 70px; height: 70px; border-radius: 50%; font-size: 36px; background: #fff; box-shadow: 0 3px 0 #0002; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .thumbs .card { --card: min(7.5vw, 9vh); }
+  .thumbs .card.sel { outline: 4px solid #ffc107; outline-offset: 3px; }
+  .thumbs .card b { position: absolute; right: -6px; bottom: -8px; font-size: 16px; }
+
+  /* ---------- 2. ascolta e tocca ---------- */
+  .choices { display: flex; gap: 3vmin; flex-wrap: wrap; justify-content: center; }
+  .choices .card { --card: min(20vw, 32vh); }
+  .choices.many { display: grid; grid-template-columns: repeat(4, auto); }
+  .choices.many .card { --card: min(18vw, 24vh); }
+  .choices .card.ok { outline: 6px solid #4caf50; outline-offset: 4px; }
+
+  /* ---------- 3. memory ---------- */
+  #mem-grid { display: grid; gap: 1.6vmin; }
+  .mcard { --card: min(15vw, 20vh); perspective: 800px; width: var(--card); height: var(--card); }
+  .mcard .in { position: relative; width: 100%; height: 100%; transition: transform .35s; transform-style: preserve-3d; }
+  .mcard.up .in { transform: rotateY(180deg); }
+  .mcard .face { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden;
+                 -webkit-backface-visibility: hidden; box-shadow: 0 3px 8px #0002; }
+  .mcard .back { background: repeating-linear-gradient(45deg, #7e57c2 0 14px, #9575cd 14px 28px);
+                 display: flex; align-items: center; justify-content: center; font-size: 46px; color: #fff; }
+  .mcard .front { transform: rotateY(180deg); background: #fff center/contain no-repeat; }
+  .mcard .front.sound { background: #e3f2fd; display: flex; align-items: center; justify-content: center;
+                        font-size: calc(var(--card) * .45); }
+  .mcard.gone { visibility: hidden; transition: visibility 0s .5s; }
+  .mem-size { display: flex; gap: 12px; }
+  .mem-size button { padding: 10px 18px; border-radius: 14px; background: #fff; font-size: 20px; font-weight: 700;
+                     box-shadow: 0 3px 0 #0002; }
+  .mem-size button.sel { background: #ffe082; }
+
+  /* ---------- 4-5. semaforo ---------- */
+  .sentence { display: flex; gap: 2vmin; align-items: center; min-height: var(--card); }
+  .slot { width: var(--card); height: var(--card); border-radius: 10px; border: 6px dashed var(--c);
+          background: #fff8; position: relative; }
+  .slot.round { width: calc(var(--card) * .55); height: calc(var(--card) * .55); border-radius: 50%; }
+  .slot > * { position: absolute; left: -6px; top: -6px;
+              width: calc(100% + 12px) !important; height: calc(100% + 12px) !important; }
+  .slot.round .dot { border-radius: 50%; }
+  .slot.over { background: #fff; transform: scale(1.05); }
+  .tray { display: flex; gap: 1.6vmin; flex-wrap: wrap; justify-content: center; max-width: 96vw;
+          --card: min(12vw, 16vh); }
+  .tray .card, .tray .dot { touch-action: none; }
+  .tray .dot { width: calc(var(--card) * .7); height: calc(var(--card) * .7); align-self: center; }
+  .tray .used { visibility: hidden; }
+  .dragging { position: fixed !important; z-index: 50; pointer-events: none; transform: scale(1.1); }
+  .sentence .card, .sentence .dot.small { transition: transform .2s; }
+
+  /* ---------- festa ---------- */
+  #party { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 90; }
+  #party span { position: absolute; top: -60px; font-size: 44px; animation: fall 2.2s linear forwards; }
+  @keyframes fall { to { transform: translateY(115vh) rotate(360deg); } }
+  .end { font-size: 120px; }
+  /* Schermi bassi (tablet in orizzontale, portatili): figura e bottoni più piccoli,
+     così sopra i pallini resta spazio e le miniature non escono in fondo. */
+  @media (max-height: 720px) {
+    .big { --card: min(36vw, 34vh); }
+    .ctl { width: 72px; height: 72px; font-size: 36px; }
+    .arrow { width: 60px; height: 60px; font-size: 30px; }
+    .feedback { font-size: 48px; }
+    .choices .card { --card: min(18vw, 30vh); }
+    .choices.many .card { --card: min(14vw, 21vh); }
+    .choices.many { gap: 2vmin; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button id="home-btn" class="round-btn hidden" aria-label="menu">🏠</button>
+  <button id="help-btn" class="round-btn" aria-label="riascolta l'istruzione">🔊</button>
+  <div id="instr"></div>
+  <div id="stars" style="visibility:hidden">⭐ 0 / 0</div>
+</header>
+<div id="progress"></div>
+
+<main>
+  <!-- MENU -->
+  <section class="screen on" id="s-menu">
+    <h1 class="app-title"><img src="cards/title.svg" alt="">School objects</h1>
+    <div id="menu">
+      <button class="tile" data-go="words"><span class="ico">🗣️</span>Guarda, ascolta e ripeti</button>
+      <button class="tile" data-go="touch"><span class="ico">👂</span>Ascolta e tocca</button>
+      <button class="tile" data-go="memory"><span class="ico">🧠</span>Memory</button>
+      <button class="tile" data-go="say"><span class="ico">💬</span>Leggi la frase</button>
+      <button class="tile" data-go="build"><span class="ico">🧩</span>Costruisci la frase</button>
+    </div>
+  </section>
+
+  <!-- 1. PAROLE: ascolta, ascolta piano, dillo tu -->
+  <section class="screen" id="s-words">
+    <div class="word-row">
+      <button class="arrow" id="w-prev" aria-label="indietro">◀</button>
+      <div class="card big" id="w-card"></div>
+      <button class="arrow" id="w-next" aria-label="avanti">▶</button>
+    </div>
+    <div class="controls">
+      <button class="ctl" id="w-say" aria-label="ascolta">🔊</button>
+      <button class="ctl" id="w-slow" aria-label="ascolta piano">🐢</button>
+      <button class="ctl next" id="w-self" aria-label="l'ho detto">👍</button>
+    </div>
+    <div class="feedback" id="w-fb"></div>
+    <div class="thumbs" id="w-thumbs"></div>
+  </section>
+
+  <!-- 2. ASCOLTA E TOCCA -->
+  <section class="screen" id="s-touch">
+    <div class="toprow">
+      <div class="mem-size" id="t-size">
+        <button data-n="4" class="sel">4 figure</button><button data-n="8">8 figure</button>
+      </div>
+      <div class="controls">
+        <button class="ctl" id="t-say" aria-label="riascolta">🔊</button>
+        <button class="ctl" id="t-slow" aria-label="ascolta piano">🐢</button>
+      </div>
+    </div>
+    <div class="choices" id="t-choices"></div>
+    <div class="feedback" id="t-fb"></div>
+  </section>
+
+  <!-- 3. MEMORY: figura + suono -->
+  <section class="screen" id="s-memory">
+    <div class="mem-size" id="mem-size">
+      <button data-n="4">4 coppie</button><button data-n="6" class="sel">6 coppie</button><button data-n="10">10 coppie</button>
+    </div>
+    <div id="mem-grid"></div>
+  </section>
+
+  <!-- 4. SEMAFORO: DILLO -->
+  <section class="screen" id="s-say">
+    <div class="sentence" id="y-row"></div>
+    <div class="controls">
+      <button class="ctl" id="y-say" aria-label="ascolta e confronta">🔊</button>
+      <button class="ctl" id="y-slow" aria-label="ascolta piano">🐢</button>
+      <button class="ctl next" id="y-self" aria-label="l'ho detto giusto">👍</button>
+    </div>
+    <div class="feedback" id="y-fb"></div>
+  </section>
+
+  <!-- 5. SEMAFORO: COSTRUISCI -->
+  <section class="screen" id="s-build">
+    <div class="controls">
+      <button class="ctl" id="b-say" aria-label="riascolta">🔊</button>
+      <button class="ctl" id="b-slow" aria-label="ascolta piano">🐢</button>
+    </div>
+    <div class="sentence" id="b-slots"></div>
+    <div class="feedback" id="b-fb"></div>
+    <div class="tray" id="b-tray"></div>
+  </section>
+
+  <!-- FINE GIRO -->
+  <section class="screen" id="s-end">
+    <div class="end">🏆</div>
+    <div class="controls">
+      <button class="ctl next" id="end-again" aria-label="ancora">🔁</button>
+      <button class="ctl" id="end-home" aria-label="menu">🏠</button>
+    </div>
+  </section>
+</main>
+<div id="party"></div>
+
+<script>
+if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add("android");
+"use strict";
+/* =====================================================================
+   DATI — le parole non compaiono mai scritte sullo schermo: servono solo
+   alla voce (sintesi vocale). Il controllo lo fa la bambina: dice la parola
+   o la frase e la confronta con l'audio.
+   Nomi come sul quaderno di scuola (inglese britannico, come BB1).
+   ===================================================================== */
+const OBJECTS = [
+  { id: "pencil",      say: "pencil",       img: "cards/pencil.svg" },
+  { id: "feltTip",     say: "felt-tip pen", img: "cards/felt-tip-pen.svg", alt: ["felt tip", "felt pen", "felt tip pen"] },
+  { id: "ruler",       say: "ruler",        img: "cards/ruler.svg" },
+  { id: "notebook",    say: "notebook",     img: "cards/notebook.svg", opens: true, alt: ["note book"] },
+  { id: "pen",         say: "pen",          img: "cards/pen.svg" },
+  { id: "schoolbag",   say: "schoolbag",    img: "cards/schoolbag.svg", opens: true, alt: ["school bag"] },
+  { id: "pencilCase",  say: "pencil case",  img: "cards/pencil-case.svg", opens: true },
+  { id: "sharpener",   say: "sharpener",    img: "cards/sharpener.svg", alt: ["sharpner"] },
+  { id: "rubber",      say: "rubber",       img: "cards/rubber.svg" },
+  { id: "book",        say: "book",         img: "cards/book.svg", opens: true },
+];
+// Verbi BB1 scelti: take, open, close, look (at). open/close solo con ciò che si apre.
+const VERBS = [
+  { id: "take",  say: "take",  img: "cards/take.svg" },
+  { id: "open",  say: "open",  img: "cards/open.svg",  onlyOpens: true },
+  { id: "close", say: "close", img: "cards/close.svg", onlyOpens: true },
+  { id: "look",  say: "look",  img: "cards/look.svg",  prep: "at" },
+];
+const ROUND = { touch: 8, say: 6, build: 6 };
+const RED = "var(--red)", BLUE = "var(--blue)";
+
+/* ---------- utilità ---------- */
+const $ = (id) => document.getElementById(id);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+function cardEl(item, cls = "card") {
+  const d = document.createElement("div");
+  d.className = cls; d.style.backgroundImage = `url("${item.img}")`;
+  return d;
+}
+function dotEl(color, cls = "dot") {
+  const d = document.createElement("div");
+  d.className = cls; d.style.setProperty("--c", color);
+  return d;
+}
+function flash(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+/* ---------- stelle: giuste sul totale del giro in corso ----------
+   Il contatore mostra "⭐ giuste / totale" e riparte da zero a ogni giro (anche
+   quando si cambia 4/8 figure o il numero di coppie); nel menu non c'è.
+   In "Guarda, ascolta e ripeti" conta le parole diverse dette (su 10). */
+const store = { total: 0, max: 0, words: {} };
+function showStars() { $("stars").textContent = `⭐ ${store.total} / ${store.max}`; }
+function resetStars(max) {
+  store.total = 0; store.max = max; store.words = {};
+  showStars();
+}
+function addStar(wordId) {
+  if (wordId) store.words[wordId] = (store.words[wordId] || 0) + 1;
+  store.total = current === "words" ? Object.keys(store.words).length : store.total + 1;
+  showStars();
+  flash($("stars"), "pulse");
+}
+
+/* ---------- voce: inglese britannico per le parole, italiano per le istruzioni ---------- */
+let voices = [];
+function loadVoices() { voices = speechSynthesis.getVoices(); }
+loadVoices(); speechSynthesis.onvoiceschanged = loadVoices;
+function bestVoice(lang) {
+  const list = voices.filter((v) => v.lang.replace("_", "-").toLowerCase().startsWith(lang.toLowerCase()));
+  const pref = [/natural|online|neural/i, /google/i, /female|libby|sonia|serena|elsa|isabella/i];
+  for (const re of pref) { const v = list.find((x) => re.test(x.name)); if (v) return v; }
+  return list[0] || null;
+}
+function speak(text, { slow = false, lang = "en-GB" } = {}) {
+  return new Promise((resolve) => {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    const v = bestVoice(lang) || (lang.startsWith("en") ? bestVoice("en") : null);
+    if (v) u.voice = v;
+    u.rate = slow ? 0.65 : (lang.startsWith("en") ? 0.85 : 1);
+    u.onend = u.onerror = () => resolve();
+    speechSynthesis.speak(u);
+    // rete di sicurezza se onend non arriva: tempo in proporzione alla lunghezza del testo
+    setTimeout(resolve, 2500 + text.length * 110 * (slow ? 1.6 : 1));
+  });
+}
+const sayIt = (text) => speak(text, { lang: "it-IT" });
+
+/* ---------- suoni di gioco (WebAudio, nessun file) ---------- */
+let actx = null;
+function tone(freqs, dur = 0.12) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = f; o.type = "triangle";
+      const t = actx.currentTime + i * dur;
+      g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur * 1.6);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur * 1.7);
+    });
+  } catch (e) { /* nessun audio: pazienza */ }
+}
+const good = () => tone([660, 880, 1175]);
+const bad = () => tone([300, 220], 0.16);
+
+/* ---------- navigazione ---------- */
+let current = "menu", help = "";
+const HELP = {
+  menu: "Scegli un gioco.",
+  words: "Di' la parola in inglese. Per sentirla, tocca l'altoparlante.",
+  touch: "Ascolta la parola e tocca la figura giusta.",
+  memory: "Trova le coppie: una figura e il suo suono.",
+  say: "Di' la frase in inglese, poi tocca l'altoparlante e confronta.",
+  build: "Ascolta la frase e metti le carte nell'ordine giusto.",
+  end: "Ottimo lavoro!", // testi senza maschile o femminile
+};
+function show(name) {
+  speechSynthesis.cancel();
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === "s-" + name));
+  $("home-btn").classList.toggle("hidden", name === "menu");
+  if (name === "menu" || name === "end") setProgress(0, 0);
+  current = name; help = HELP[name] || "";
+  $("instr").textContent = help;
+  $("stars").style.visibility = name === "menu" ? "hidden" : "visible"; // a fine giro resta il totale
+}
+function setProgress(done, total) {
+  const p = $("progress"); p.innerHTML = "";
+  for (let i = 0; i < total; i++) {
+    const s = document.createElement("span");
+    if (i < done) s.className = "done"; else if (i === done) s.className = "now";
+    p.appendChild(s);
+  }
+}
+let lastGame = "menu";
+// Le istruzioni iniziali finiscono prima che il gioco parli: chi deve dire la prima
+// parola o frase aspetta questa promessa (altrimenti speak() le troncherebbe).
+let introDone = Promise.resolve();
+async function start(game) {
+  lastGame = game; show(game);
+  introDone = wait(150).then(() => sayIt(HELP[game]));
+  if (game === "words") wordsStart();
+  if (game === "touch") touchStart();
+  if (game === "memory") memStart();
+  if (game === "say") sayStart();
+  if (game === "build") buildStart();
+}
+document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => start(b.dataset.go)));
+$("home-btn").onclick = () => show("menu");
+$("end-home").onclick = () => show("menu");
+$("end-again").onclick = () => start(lastGame);
+$("help-btn").onclick = () => sayIt(help || HELP.menu);
+$("instr").textContent = HELP.menu; // all'apertura: il menu
+async function finish() {
+  party(); good(); await wait(400);
+  show("end"); sayIt(HELP.end);
+}
+function party() {
+  const box = $("party");
+  for (let i = 0; i < 26; i++) {
+    const s = document.createElement("span");
+    s.textContent = pick(["⭐", "🎉", "✨", "🌟", "🎈"]);
+    s.style.left = Math.random() * 100 + "vw"; s.style.animationDelay = Math.random() * 0.8 + "s";
+    box.appendChild(s); setTimeout(() => s.remove(), 3200);
+  }
+}
+
+/* ---------- frasi semaforo: verbo (+ at) + the/a + oggetto ---------- */
+function makeSentence(prev) {
+  for (let k = 0; k < 20; k++) {
+    const verb = pick(VERBS);
+    const obj = pick(OBJECTS.filter((o) => !verb.onlyOpens || o.opens));
+    const art = Math.random() < 0.5 ? "the" : "a";
+    const s = { verb, obj, art, text: `${verb.say}${verb.prep ? " " + verb.prep : ""} ${art} ${obj.say}` };
+    if (!prev || s.text !== prev.text) return s;
+  }
+}
+// Le parti nell'ordine del semaforo: verde, (blu), rosso, giallo.
+function parts(s) {
+  const p = [{ kind: "verb", item: s.verb }];
+  if (s.verb.prep) p.push({ kind: "blue" });
+  p.push({ kind: "red" }, { kind: "obj", item: s.obj });
+  return p;
+}
+function partEl(part, inSentence = true) {
+  if (part.kind === "red") return dotEl(RED, inSentence ? "dot small" : "dot");
+  if (part.kind === "blue") return dotEl(BLUE, inSentence ? "dot small" : "dot");
+  return cardEl(part.item);
+}
+/* =====================================================================
+   1. PAROLE
+   ===================================================================== */
+let wIdx = 0;
+function wordsStart() { wIdx = 0; resetStars(OBJECTS.length); wordsShow(); }
+function wordsShow() {
+  const o = OBJECTS[wIdx];
+  $("w-card").style.backgroundImage = `url("${o.img}")`;
+  $("w-fb").textContent = "";
+  const th = $("w-thumbs"); th.innerHTML = "";
+  OBJECTS.forEach((x, i) => {
+    const c = cardEl(x); if (i === wIdx) c.classList.add("sel");
+    const n = store.words[x.id] || 0;
+    if (n) { const b = document.createElement("b"); b.textContent = n >= 3 ? "🌟" : "⭐"; c.appendChild(b); }
+    c.onclick = () => { wIdx = i; wordsShow(); };
+    th.appendChild(c);
+  });
+  setProgress(wIdx, OBJECTS.length);
+}
+// Look, listen and say: la parola si sente SOLO con 🔊 o 🐢, mai da sola, così
+// l'esercizio va bene sia per ascoltare e ripetere sia per guardare e dire.
+$("w-prev").onclick = () => { wIdx = (wIdx + OBJECTS.length - 1) % OBJECTS.length; wordsShow(); };
+$("w-next").onclick = () => { wIdx = (wIdx + 1) % OBJECTS.length; wordsShow(); };
+$("w-say").onclick = () => speak(OBJECTS[wIdx].say);
+$("w-slow").onclick = () => speak(OBJECTS[wIdx].say, { slow: true });
+$("w-self").onclick = async () => {
+  const o = OBJECTS[wIdx];
+  good(); $("w-fb").textContent = "⭐"; addStar(o.id); flash($("w-card"), "pulse");
+  await wait(800); $("w-next").click();
+};
+
+/* =====================================================================
+   2. ASCOLTA E TOCCA
+   ===================================================================== */
+let tN = 0, tTarget = null, tQueue = [], tMiss = false, tChoices = 4;
+// Quante figure tra cui scegliere: 4 o 8 (si cambia anche a metà giro: riparte).
+$("t-size").querySelectorAll("button").forEach((b) => b.onclick = () => {
+  tChoices = +b.dataset.n;
+  $("t-size").querySelectorAll("button").forEach((x) => x.classList.toggle("sel", x === b));
+  touchStart();
+});
+function touchStart() { tN = 0; resetStars(ROUND.touch); tQueue = shuffle(OBJECTS).slice(0, ROUND.touch); touchNext(); }
+function touchNext() {
+  if (tN >= ROUND.touch) return finish();
+  setProgress(tN, ROUND.touch); $("t-fb").textContent = ""; tMiss = false;
+  tTarget = tQueue[tN];
+  const opts = shuffle([tTarget, ...shuffle(OBJECTS.filter((o) => o !== tTarget)).slice(0, tChoices - 1)]);
+  const box = $("t-choices"); box.innerHTML = "";
+  box.classList.toggle("many", tChoices > 4);
+  opts.forEach((o) => {
+    const c = cardEl(o);
+    c.onclick = async () => {
+      if (o === tTarget) {
+        c.classList.add("ok"); good(); if (!tMiss) addStar(o.id); $("t-fb").textContent = "⭐";
+        box.querySelectorAll(".card").forEach((x) => (x.onclick = null));
+        await speak(o.say); await wait(500); tN++; touchNext();
+      } else {
+        bad(); flash(c, "shake"); tMiss = true;
+        await speak(o.say); await wait(300); await speak(tTarget.say); // "questo è ruler… io cercavo pen"
+      }
+    };
+    box.appendChild(c);
+  });
+  const t = tTarget;
+  introDone.then(() => wait(300)).then(() => { if (current === "touch" && tTarget === t) speak(t.say); });
+}
+$("t-say").onclick = () => tTarget && speak(tTarget.say);
+$("t-slow").onclick = () => tTarget && speak(tTarget.say, { slow: true });
+
+/* =====================================================================
+   3. MEMORY: una carta con la figura, una carta con il solo suono
+   ===================================================================== */
+let memPairs = 6, memOpen = [], memBusy = false, memFound = 0;
+$("mem-size").querySelectorAll("button").forEach((b) => b.onclick = () => {
+  memPairs = +b.dataset.n;
+  $("mem-size").querySelectorAll("button").forEach((x) => x.classList.toggle("sel", x === b));
+  memStart();
+});
+function memStart() {
+  memOpen = []; memBusy = false; memFound = 0; resetStars(memPairs);
+  const objs = shuffle(OBJECTS).slice(0, memPairs);
+  const deck = shuffle(objs.flatMap((o) => [{ o, sound: false }, { o, sound: true }]));
+  const grid = $("mem-grid"); grid.innerHTML = "";
+  const cols = memPairs === 4 ? 4 : memPairs === 6 ? 4 : 5;
+  grid.style.gridTemplateColumns = `repeat(${cols}, auto)`;
+  // su schermi bassi le carte si rimpiccioliscono un po', così tre file ci stanno sempre
+  const low = innerHeight <= 720;
+  grid.style.setProperty("--card", memPairs === 10 ? "min(13vw, 15vh)" : low ? "min(15vw, 16vh)" : "min(15vw, 20vh)");
+  deck.forEach((c) => {
+    const el = document.createElement("div");
+    el.className = "mcard";
+    el.style.setProperty("--card", grid.style.getPropertyValue("--card"));
+    el.innerHTML = `<div class="in"><div class="face back">?</div><div class="face front"></div></div>`;
+    const front = el.querySelector(".front");
+    if (c.sound) { front.classList.add("sound"); front.textContent = "🔊"; }
+    else front.style.backgroundImage = `url("${c.o.img}")`;
+    el.onclick = () => memFlip(el, c);
+    grid.appendChild(el);
+  });
+  setProgress(0, memPairs);
+}
+async function memFlip(el, c) {
+  if (memBusy || el.classList.contains("up")) {
+    if (el.classList.contains("up") && c.sound) speak(c.o.say); // riascolta una carta suono già girata
+    return;
+  }
+  el.classList.add("up"); speak(c.o.say);
+  memOpen.push({ el, c });
+  if (memOpen.length < 2) return;
+  memBusy = true;
+  const [a, b] = memOpen; memOpen = [];
+  await wait(1100);
+  if (a.c.o === b.c.o && a.c.sound !== b.c.sound) {
+    good(); addStar(a.c.o.id); memFound++; setProgress(memFound, memPairs);
+    a.el.classList.add("gone"); b.el.classList.add("gone");
+    if (memFound === memPairs) { memBusy = false; return finish(); }
+  } else {
+    bad(); await wait(500);
+    a.el.classList.remove("up"); b.el.classList.remove("up");
+  }
+  memBusy = false;
+}
+
+/* =====================================================================
+   4. SEMAFORO: DILLO
+   ===================================================================== */
+let yN = 0, ySent = null;
+function sayStart() { yN = 0; resetStars(ROUND.say); ySent = null; sayNext(); }
+function sayNext() {
+  if (yN >= ROUND.say) return finish();
+  setProgress(yN, ROUND.say); $("y-fb").textContent = "";
+  ySent = makeSentence(ySent);
+  const row = $("y-row"); row.innerHTML = "";
+  parts(ySent).forEach((p) => row.appendChild(partEl(p)));
+}
+$("y-say").onclick = () => speak(ySent.text);
+$("y-slow").onclick = () => speak(ySent.text, { slow: true });
+$("y-self").onclick = async () => {
+  good(); $("y-fb").textContent = "⭐"; addStar(); flash($("y-row"), "pulse");
+  await wait(800); yN++; sayNext();
+};
+
+/* =====================================================================
+   5. SEMAFORO: ASCOLTA E COSTRUISCI
+   Tocca una carta per metterla nella prima casella libera, oppure
+   trascinala in una casella; tocca una carta nel semaforo per toglierla.
+   ===================================================================== */
+let bN = 0, bSent = null, bParts = [], bSlots = [], bMiss = false;
+function buildStart() { bN = 0; resetStars(ROUND.build); bSent = null; buildNext(); }
+function buildNext() {
+  if (bN >= ROUND.build) return finish();
+  setProgress(bN, ROUND.build); $("b-fb").textContent = ""; bMiss = false;
+  bSent = makeSentence(bSent); bParts = parts(bSent);
+  // Caselle vuote con il colore del semaforo (verde, blu, rosso, giallo).
+  const slots = $("b-slots"); slots.innerHTML = ""; bSlots = [];
+  const colorOf = { verb: "var(--green)", blue: BLUE, red: RED, obj: "var(--yellow)" };
+  bParts.forEach((p) => {
+    const s = document.createElement("div");
+    s.className = "slot" + (p.kind === "red" || p.kind === "blue" ? " round" : "");
+    s.style.setProperty("--c", colorOf[p.kind]);
+    s.onclick = () => unplace(s);
+    slots.appendChild(s); bSlots.push({ el: s, want: p, has: null });
+  });
+  // Vassoio: tutti i verbi, i due pallini, l'oggetto giusto + 3 altri.
+  const objs = shuffle([bSent.obj, ...shuffle(OBJECTS.filter((o) => o !== bSent.obj)).slice(0, 3)]);
+  const pieces = shuffle([
+    ...VERBS.map((v) => ({ kind: "verb", item: v })),
+    { kind: "red" }, { kind: "blue" },
+    ...objs.map((o) => ({ kind: "obj", item: o })),
+  ]);
+  const tray = $("b-tray"); tray.innerHTML = "";
+  pieces.forEach((p) => {
+    const el = partEl(p, false);
+    p.el = el;
+    makeDraggable(el, p);
+    tray.appendChild(el);
+  });
+  const b = bSent;
+  introDone.then(() => wait(300)).then(() => { if (current === "build" && bSent === b) speak(b.text); });
+}
+function samePart(a, b) { return a.kind === b.kind && (a.item || null) === (b.item || null); }
+function place(slot, piece) {
+  if (slot.has) unplace(slot.el);
+  slot.has = piece; piece.el.classList.add("used");
+  const shown = partEl(piece, true);
+  if (piece.kind === "verb" || piece.kind === "obj") speak(piece.item.say);
+  slot.el.appendChild(shown);
+  checkBuild();
+}
+function unplace(slotEl) {
+  const slot = bSlots.find((s) => s.el === slotEl);
+  if (!slot || !slot.has) return;
+  slot.has.el.classList.remove("used"); slot.has = null; slotEl.innerHTML = "";
+}
+async function checkBuild() {
+  if (bSlots.some((s) => !s.has)) return;
+  const wrong = bSlots.filter((s) => !samePart(s.has, s.want));
+  if (!wrong.length) {
+    good(); $("b-fb").textContent = "⭐"; if (!bMiss) addStar();
+    flash($("b-slots"), "pulse"); await speak(bSent.text); await wait(500);
+    bN++; buildNext();
+  } else {
+    bad(); bMiss = true; $("b-fb").textContent = "🔁";
+    wrong.forEach((s) => flash(s.el, "shake"));
+    await wait(500); wrong.forEach((s) => unplace(s.el));
+    await speak(bSent.text, { slow: true });
+  }
+}
+function makeDraggable(el, piece) {
+  let start = null, ghost = null;
+  el.addEventListener("pointerdown", (e) => {
+    if (el.classList.contains("used")) return;
+    start = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!start) return;
+    if (!ghost && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 12) {
+      const r = el.getBoundingClientRect();
+      ghost = el.cloneNode(true); ghost.classList.add("dragging");
+      ghost.style.width = r.width + "px"; ghost.style.height = r.height + "px";
+      document.body.appendChild(ghost);
+    }
+    if (ghost) {
+      ghost.style.left = e.clientX - ghost.offsetWidth / 2 + "px";
+      ghost.style.top = e.clientY - ghost.offsetHeight / 2 + "px";
+      bSlots.forEach((s) => s.el.classList.toggle("over", hit(s.el, e)));
+    }
+  });
+  el.addEventListener("pointerup", (e) => {
+    if (!start) return;
+    start = null;
+    if (ghost) {
+      ghost.remove(); ghost = null;
+      const slot = bSlots.find((s) => hit(s.el, e));
+      bSlots.forEach((s) => s.el.classList.remove("over"));
+      if (slot) place(slot, piece);
+    } else {
+      // tocco semplice: nella prima casella libera
+      const free = bSlots.find((s) => !s.has);
+      if (free) place(free, piece);
+    }
+  });
+  el.addEventListener("pointercancel", () => { start = null; if (ghost) { ghost.remove(); ghost = null; } });
+}
+function hit(target, e) {
+  const r = target.getBoundingClientRect(), m = 20;
+  return e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m;
+}
+$("b-say").onclick = () => bSent && speak(bSent.text);
+$("b-slow").onclick = () => bSent && speak(bSent.text, { slow: true });
+
+/* precarica le figure */
+[...OBJECTS, ...VERBS].forEach((x) => { const i = new Image(); i.src = x.img; });
+</script>
+</body>
+</html>
