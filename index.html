@@ -275,7 +275,8 @@ if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add
 const OBJECTS = [
   { id: "pencil",      say: "pencil",       img: "cards/pencil.svg" },
   { id: "feltTip",     say: "felt-tip pen", img: "cards/felt-tip-pen.svg", alt: ["felt tip", "felt pen", "felt tip pen"] },
-  { id: "ruler",       say: "ruler",        img: "cards/ruler.svg" },
+  // "roola": grafia solo per la voce; con "ruler" la sintesi sembrava dire una doppia L (scelta a orecchio il 2026-12-08)
+  { id: "ruler",       say: "roola",        img: "cards/ruler.svg" },
   { id: "notebook",    say: "notebook",     img: "cards/notebook.svg", opens: true, alt: ["note book"] },
   { id: "pen",         say: "pen",          img: "cards/pen.svg" },
   { id: "schoolbag",   say: "schoolbag",    img: "cards/schoolbag.svg", opens: true, alt: ["school bag"] },
@@ -479,10 +480,23 @@ $("w-prev").onclick = () => { wIdx = (wIdx + OBJECTS.length - 1) % OBJECTS.lengt
 $("w-next").onclick = () => { wIdx = (wIdx + 1) % OBJECTS.length; wordsShow(); };
 $("w-say").onclick = () => speak(OBJECTS[wIdx].say);
 $("w-slow").onclick = () => speak(OBJECTS[wIdx].say, { slow: true });
+// 👍: stella alla parola; quando tutte e 10 hanno almeno una stella il giro
+// finisce (festa e schermata finale), altrimenti si va alla prossima ancora senza stella.
+let wBusy = false; // un secondo 👍 durante la pausa non conta
 $("w-self").onclick = async () => {
+  if (wBusy) return;
+  wBusy = true;
   const o = OBJECTS[wIdx];
   good(); $("w-fb").textContent = "⭐"; addStar(o.id); flash($("w-card"), "pulse");
-  await wait(800); $("w-next").click();
+  await wait(800);
+  wBusy = false;
+  if (current !== "words") return; // nel frattempo si è tornati al menu
+  if (store.total >= OBJECTS.length) { setProgress(OBJECTS.length, OBJECTS.length); return finish(); }
+  for (let k = 1; k <= OBJECTS.length; k++) {
+    const i = (wIdx + k) % OBJECTS.length;
+    if (!store.words[OBJECTS[i].id]) { wIdx = i; break; }
+  }
+  wordsShow();
 };
 
 /* =====================================================================
