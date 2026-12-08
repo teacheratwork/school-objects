@@ -167,6 +167,17 @@
     .choices.many .card { --card: min(14vw, 21vh); }
     .choices.many { gap: 2vmin; }
   }
+  /* Cellulare (schermo stretto, dal 2026-12-08): l'istruzione andava a capo a ogni parola
+     e usciva dalla barra alta 80 px. Qui 🏠, 🔊 e ⭐ stanno sulla prima riga e l'istruzione
+     scende su una seconda riga larga quanto lo schermo; la barra si allunga quanto serve.
+     Su tablet e PC (oltre 600 px) non cambia niente. */
+  @media (max-width: 600px) {
+    header { height: auto; flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
+    .round-btn { width: 44px; height: 44px; font-size: 24px; }
+    #stars { order: 1; margin-left: auto; min-width: 0; font-size: 22px; }
+    #instr { order: 2; flex: 1 1 100%; min-height: 0; padding: 6px 12px; font-size: 15px; }
+    #progress { padding-top: 8px; height: 36px; }
+  }
 </style>
 </head>
 <body>
