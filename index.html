@@ -183,10 +183,11 @@
     #menu { grid-template-columns: 1fr 1fr; gap: 10px; }
     .tile { min-height: 100px; font-size: 16px; padding: 10px 6px; gap: 6px; }
     .tile .ico { font-size: 40px; }
-    /* titolo centrato in verticale fra la barra e le tessere: occupa tutto lo spazio
-       libero sopra le tessere e sta nel mezzo; le tessere scendono in basso */
-    #s-menu { gap: 0; }
-    .app-title { flex: 1 0 auto; margin: 0; justify-content: center; }
+    /* titolo con lo stesso spazio, contenuto, sopra (verso la barra) e sotto (verso le tessere):
+       4vh per parte, contando i 2vh di margine di main sopra; il blocco parte dall'alto
+       e lo spazio che avanza resta in fondo */
+    #s-menu { gap: 0; justify-content: flex-start; }
+    .app-title { margin: 0; padding: 2vh 0 4vh; }
     #menu { margin-bottom: 2vh; }
   }
 </style>
