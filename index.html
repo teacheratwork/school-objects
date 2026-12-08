@@ -99,8 +99,6 @@
   .ctl[hidden] { display: none; }
   /* La stella di risposta giusta compare in un angolo fisso e non occupa spazio. */
   .feedback { position: absolute; right: 4vw; bottom: 3vh; font-size: 64px; line-height: 1; pointer-events: none; }
-  .toprow { display: flex; gap: 4vmin; align-items: center; }
-
   /* ---------- 1. parole ---------- */
   .word-row { display: flex; align-items: center; gap: 3vmin; }
   .arrow { width: 70px; height: 70px; border-radius: 50%; font-size: 36px; background: #fff; box-shadow: 0 3px 0 #0002; }
@@ -115,6 +113,9 @@
   .choices.many { display: grid; grid-template-columns: repeat(4, auto); }
   .choices.many .card { --card: min(18vw, 24vh); }
   .choices .card.ok { outline: 6px solid #4caf50; outline-offset: 4px; }
+  /* scelta 4/8 figure: sotto le carte, staccata da 🔊 e 🐢, più discreta (è per l'adulto) */
+  .t-size { margin-top: 3vh; }
+  .t-size button { font-size: 17px; padding: 8px 14px; }
 
   /* ---------- 3. memory ---------- */
   #mem-grid { display: grid; gap: 1.6vmin; }
@@ -220,16 +221,16 @@
 
   <!-- 2. ASCOLTA E TOCCA -->
   <section class="screen" id="s-touch">
-    <div class="toprow">
-      <div class="mem-size" id="t-size">
-        <button data-n="4" class="sel">4 figure</button><button data-n="8">8 figure</button>
-      </div>
-      <div class="controls">
-        <button class="ctl" id="t-say" aria-label="riascolta">🔊</button>
-        <button class="ctl" id="t-slow" aria-label="ascolta piano">🐢</button>
-      </div>
+    <!-- Dal 2026-12-08: in alto solo l'ascolto, la scelta 4/8 figure sotto le carte e staccata,
+         su tutti i dispositivi (prima stava accanto a 🔊 e 🐢 e si confondeva con loro). -->
+    <div class="controls">
+      <button class="ctl" id="t-say" aria-label="riascolta">🔊</button>
+      <button class="ctl" id="t-slow" aria-label="ascolta piano">🐢</button>
     </div>
     <div class="choices" id="t-choices"></div>
+    <div class="mem-size t-size" id="t-size">
+      <button data-n="4" class="sel">4 figure</button><button data-n="8">8 figure</button>
+    </div>
     <div class="feedback" id="t-fb"></div>
   </section>
 
